@@ -24,12 +24,13 @@ allprojects {
         google()
     }
 
-    // Set minSdk to 21 and force a specific NDK version
+    // Set minSdk to 21, force a specific NDK version, and keep native debug symbols
     afterEvaluate {
         val android = extensions.findByType(LibraryExtension::class.java)
         if (android != null) {
             android.defaultConfig.minSdk = 21
             android.ndkVersion = "26.1.10909125"
+            android.packaging.jniLibs.keepDebugSymbols.add("**/*.so")
         }
     }
 }
