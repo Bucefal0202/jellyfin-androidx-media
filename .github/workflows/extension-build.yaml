@@ -4,7 +4,9 @@ on:
   push:
     branches:
       - master
+      - 1.6.1-symbols
   pull_request:
+  workflow_dispatch:
 
 env:
   NDK_VER: 26.1.10909125
@@ -37,3 +39,19 @@ jobs:
         run: ./build.sh
       - name: Build extension and publish library locally
         run: ./gradlew :media3-ffmpeg-decoder:publishToMavenLocal
+      - name: Prepare AAR and check symbols
+        run: |
+          mkdir -p dist
+          AAR_FILE=$(find "$HOME/.m2/repository/org/jellyfin/media3" -name "*.aar" | head -n 1)
+          if [ -z "$AAR_FILE" ]; then
+            AAR_FILE=$(find media -name "*-release.aar" | head -n 1)
+          fi
+          echo "Found AAR: $AAR_FILE"
+          cp "$AAR_FILE" dist/media3-ffmpeg-decoder-1.6.1-unstripped.aar
+          unzip -o "$AAR_FILE" "jni/*/libffmpegJNI.so" -d /tmp/aar_check
+          file /tmp/aar_check/jni/*/libffmpegJNI.so
+      - name: Upload AAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: media3-ffmpeg-decoder-unstripped
+          path: dist/*.aar
